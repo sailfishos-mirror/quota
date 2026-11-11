@@ -69,7 +69,7 @@ int nfs_fstype(char *type)
 int meta_qf_fstype(char *type)
 {
 	return !strcmp(type, MNTTYPE_OCFS2) || !strcmp(type, MNTTYPE_TMPFS) ||
-	       !strcmp(type, MNTTYPE_BCACHEFS);
+	       !strcmp(type, MNTTYPE_BCACHEFS) || !strcmp(type, MNTTYPE_ZFS);
 }
 
 /*
@@ -78,7 +78,8 @@ int meta_qf_fstype(char *type)
 int nodev_fstype(char *type)
 {
 	return !strcmp(type, MNTTYPE_TMPFS) ||
-	       !strcmp(type, MNTTYPE_BCACHEFS) || nfs_fstype(type);
+	       !strcmp(type, MNTTYPE_BCACHEFS) ||
+	       !strcmp(type, MNTTYPE_ZFS) || nfs_fstype(type);
 }
 
 /*
@@ -464,7 +465,8 @@ int quotactl_mnt(int cmd, int type, struct mount_entry *mnt, int id, caddr_t add
 	const char *dir = mnt->me_dir;
 
 	if (!strcmp(mnt->me_type, MNTTYPE_TMPFS) ||
-	    !strcmp(mnt->me_type, MNTTYPE_BCACHEFS))
+	    !strcmp(mnt->me_type, MNTTYPE_BCACHEFS) ||
+	    !strcmp(mnt->me_type, MNTTYPE_ZFS))
 		dev = NULL;
 
 	return do_quotactl(QCMD(cmd, type), dev, dir, id, addr);
@@ -597,10 +599,11 @@ static int hasquota(const char *dev, struct mntent *mnt, int type, int flags)
 	if (!strcmp(mnt->mnt_type, MNTTYPE_OCFS2))
 		return hasvfsmetaquota(dev, mnt, type, flags);
 
-	/* tmpfs has no device, bcachefs has possibly many devices. Pass null
+	/* tmpfs and zfs have no device, bcachefs has possibly many devices. Pass null
 	 * here so quotactl_fd() is called */
 	if (!strcmp(mnt->mnt_type, MNTTYPE_TMPFS) ||
-	    !strcmp(mnt->mnt_type, MNTTYPE_BCACHEFS))
+	    !strcmp(mnt->mnt_type, MNTTYPE_BCACHEFS) ||
+	    !strcmp(mnt->mnt_type, MNTTYPE_ZFS))
 		return hasvfsmetaquota(NULL, mnt, type, flags);
 	/*
 	 * For ext4 we check whether it has quota in system files and if not,
