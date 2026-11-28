@@ -440,7 +440,17 @@ int do_quotactl(int cmd, const char *dev, const char *mnt, int id, caddr_t addr)
 		int fd = open(mnt, O_DIRECTORY | O_PATH);
 
 		if (fd < 0) {
-			errstr(_("Unable to get a filedescriptor from mountpoint: %s\n"), mnt);
+			/*
+			 * The mount table we scan is only a snapshot; a
+			 * mount point which has been removed in the mean
+			 * time (e.g. /run/user/<uid>) is not worth a message.
+			 *
+			 * Besides, if quotactl_fd(2) is not available, the
+			 * fallback where we call quotactl(2) doesn't print
+			 * any error messages, but just returns -1 and sets errno.
+			 */
+			if (errno != ENOENT)
+				errstr(_("Unable to get a filedescriptor from mountpoint: %s: %s\n"), mnt, strerror(errno));
 			return fd;
 		}
 
@@ -1090,13 +1100,16 @@ alloc:
 		}
 			
 		if (!realpath(mnt->mnt_dir, mntpointbuf)) {
-			errstr(_("Cannot resolve mountpoint path %s: %s\n"), mnt->mnt_dir, strerror(errno));
+			/* Unmounted and removed since we read the mount table? */
+			if (errno != ENOENT)
+				errstr(_("Cannot resolve mountpoint path %s: %s\n"), mnt->mnt_dir, strerror(errno));
 			free((char *)devname);
 			continue;
 		}
 		
 		if (statfs(mntpointbuf, &fsstat) != 0) {
-			errstr(_("Cannot statfs() %s: %s\n"), mntpointbuf, strerror(errno));
+			if (errno != ENOENT)
+				errstr(_("Cannot statfs() %s: %s\n"), mntpointbuf, strerror(errno));
 			free((char *)devname);
 			continue;
 		}
