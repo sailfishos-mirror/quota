@@ -42,6 +42,7 @@ quotastats
 quotasync
 repquota
 rpc.rquotad
+setproject
 setquota
 warnquota
 xqmstats
